@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Life Gabi | Gestão Pessoal & Docente</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+
+</head>
+<body>
+    <canvas id="butterflyCanvas"></canvas>
+
+    <!-- TELA DE LOGIN -->
+    <div id="loginScreen">
+        <div class="neon-border-wrapper">
+            <div class="login-card">
+                <div class="signature-logo-box">
+                    <div class="login-logo-row">
+                        <h1 class="login-logo signature-font">My Life Gabi</h1>
+                        <span class="title-butterfly" style="font-size: 2rem; filter: drop-shadow(0 0 10px #e879f9);">🦋</span>
+                    </div>
+                    <p class="login-subtitle">Espaço Docente & Pessoal</p>
+                </div>
+
+                <form id="loginForm">
+                    <div class="input-group">
+                        <label>Usuária</label>
+                        <input type="text" id="loginUser" placeholder="Digite seu usuário" required>
+                    </div>
+                    <div class="input-group">
+                        <label>Senha</label>
+                        <input type="password" id="loginPass" placeholder="••••••••" required>
+                    </div>
+                    <p id="loginError" class="error-msg">Usuária ou senha incorretos.</p>
+                    <button type="submit" class="btn btn-full">Entrar no Sistema</button>
+                </form>
+
+                <button type="button" class="link-btn" onclick="openPasswordModal()">🔑 Trocar senha</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL TROCAR SENHA -->
+    <div id="passwordModal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 class="brand-font">Alterar Senha</h2>
+                <button type="button" class="close-modal-btn" onclick="closePasswordModal()">✕</button>
+            </div>
+            <p class="modal-desc">Para sua segurança, confirme sua senha atual antes de definir a nova.</p>
+            <form id="changePasswordForm">
+                <div class="input-group">
+                    <label>Senha Atual</label>
+                    <input type="password" id="currentPassInput" required>
+                </div>
+                <div class="input-group">
+                    <label>Senha Nova</label>
+                    <input type="password" id="newPassInput" required>
+                </div>
+                <p id="passChangeMsg" class="feedback-msg"></p>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="closePasswordModal()">Cancelar</button>
+                    <button type="submit" class="btn btn-sm">Salvar Nova Senha</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL SAÍDA ANTECIPADA -->
+    <div id="earlyExitModal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 class="brand-font">Saída Antecipada</h2>
+                <button type="button" class="close-modal-btn" onclick="closeEarlyExitModal()">✕</button>
+            </div>
+            <p class="modal-desc" id="earlyExitStudentLabel">Informe o horário em que o aluno saiu:</p>
+            <div class="input-group">
+                <label>Horário da Saída</label>
+                <input type="time" id="earlyExitTimeInput" required>
+            </div>
+            <div class="input-group">
+                <label>Motivo / Observação (Opcional)</label>
+                <input type="text" id="earlyExitReasonInput" placeholder="Ex: Consulta médica, pais buscaram...">
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeEarlyExitModal()">Cancelar</button>
+                <button type="button" class="btn btn-sm" onclick="confirmEarlyExit()">Confirmar Horário</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL EXPORTAR EXCEL -->
+    <div id="exportModal" class="modal-overlay">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 class="brand-font">📊 Exportar Relatório Excel</h2>
+                <button type="button" class="close-modal-btn" onclick="closeExportModal()">✕</button>
+            </div>
+            <p class="modal-desc">Selecione quais informações deseja incluir na planilha <strong>My Life Gabi</strong>:</p>
+            
+            <div class="checkbox-list">
+                <label class="custom-checkbox">
+                    <input type="checkbox" id="chkExportAll" onchange="toggleAllExports(this)" checked>
+                    <span><strong>✨ Todas as Abas (Relatório Completo)</strong></span>
+                </label>
+                <hr style="border-color: var(--border-subtle); margin: 6px 0;">
+                <label class="custom-checkbox">
+                    <input type="checkbox" class="export-option" id="chkExportFinance" checked onchange="syncAllCheckbox()">
+                    <span>💰 Gestão Financeira (Entradas, Saídas e Gráfico)</span>
+                </label>
+                <label class="custom-checkbox">
+                    <input type="checkbox" class="export-option" id="chkExportAttendance" checked onchange="syncAllCheckbox()">
+                    <span>📋 Chamada, Faltas & Saídas Antecipadas (com Gráfico)</span>
+                </label>
+                <label class="custom-checkbox">
+                    <input type="checkbox" class="export-option" id="chkExportNotes" checked onchange="syncAllCheckbox()">
+                    <span>✒ Ocorrências & Notas dos Alunos</span>
+                </label>
+                <label class="custom-checkbox">
+                    <input type="checkbox" class="export-option" id="chkExportAgenda" checked onchange="syncAllCheckbox()">
+                    <span>📅 Minha Agenda de Compromissos</span>
+                </label>
+            </div>
+
+            <div class="modal-actions" style="margin-top: 20px;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeExportModal()">Cancelar</button>
+                <button type="button" class="btn btn-sm" onclick="generateStyledExcel()">📥 Baixar Excel (.xlsx)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SISTEMA INTERNO -->
+<div id="appScreen">
+        <header>
+            <div class="header-title">
+                <div class="header-logo-row">
+                    <h1 class="signature-font">My Life Gabi</h1>
+                    <span class="header-butterfly">🦋</span>
+                </div>
+                <span>Bem-vinda de volta, Professora <strong>Paulina</strong> ✨</span>
+            </div>
+            <div class="header-actions">
+                <button type="button" class="btn btn-sm" onclick="openExportModal()">📊 Exportar Excel</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="openPasswordModal()">🔑 Trocar Senha</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="logout()">Sair</button>
+            </div>
+        </header>
+
+        <nav class="nav-tabs">
+            <button class="tab-btn active" onclick="openTab('tabChamada', this)">📋 Chamada</button>
+            <button class="tab-btn" onclick="openTab('tabEstatisticas', this)">📊 Frequência (%)</button>
+            <button class="tab-btn" onclick="openTab('tabAnotacoes', this)">✒ Ocorrências & Notas</button>
+            <button class="tab-btn" onclick="openTab('tabAgenda', this)">📅 Minha Agenda</button>
+            <button class="tab-btn" onclick="openTab('tabFinanceiro', this)">💰 Gestão Financeira</button>
+        </nav>
+
+        <!-- ABA 1: CHAMADA -->
+        <div id="tabChamada" class="tab-content active">
+            <div class="grid-2">
+                <div class="card">
+                    <h2 class="card-title brand-font">Cadastrar Aluno</h2>
+                    <div class="inline-row">
+                        <input type="text" id="newStudentName" placeholder="Nome completo do aluno...">
+                        <button type="button" class="btn" onclick="addStudent()">+</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h2 class="card-title brand-font">Data da Aula</h2>
+                    <input type="date" id="attendanceDate" onchange="renderAttendanceList()">
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span class="brand-font">Lista de Presença</span>
+                    <button type="button" class="btn btn-sm" onclick="saveAttendance()">✓ Salvar Chamada</button>
+                </div>
+                <div id="attendanceList"></div>
+            </div>
+
+            <div class="card">
+                <h2 class="card-title brand-font">🕒 Histórico de Saídas Antecipadas</h2>
+                <p class="subtitle-text">Registros salvos dos alunos que precisaram sair mais cedo.</p>
+                <div id="earlyExitHistoryList" class="scroll-list-sm"></div>
+            </div>
+              <div class="card">
+        <h2 class="card-title brand-font">📅 Histórico de Chamadas Salvas</h2>
+        <p class="subtitle-text">Consulte os registros de presença salvos por data.</p>
+        <div id="attendanceHistoryList" class="scroll-list-sm"></div>
+    </div>
+
+  
+        </div>
+          <!-- ABA 2: ESTATÍSTICAS -->
+        <div id="tabEstatisticas" class="tab-content">
+            <div class="card">
+                <h2 class="card-title brand-font">Estatísticas de Presença e Faltas</h2>
+                <p class="subtitle-text">Acompanhamento automático calculado com base em todas as chamadas salvas.</p>
+                <div id="statsContainer"></div>
+            </div>
+        </div>
+
+        <!-- ABA 3: ANOTAÇÕES & OCORRÊNCIAS -->
+        <div id="tabAnotacoes" class="tab-content">
+            <div class="grid-2">
+                <div class="card">
+                    <h2 class="card-title brand-font">Nova Anotação de Aluno</h2>
+                    <div class="input-group">
+                        <label>Selecione o Aluno</label>
+                        <select id="noteStudentSelect"></select>
+                    </div>
+                    <div class="input-group">
+                        <label>Motivo Rápido</label>
+                        <select id="noteCategory">
+                            <option value="💬 Conversa paralela">💬 Conversa paralela</option>
+                            <option value="📱 Uso de celular em aula">📱 Uso de celular em aula</option>
+                            <option value="📝 Não realizou a atividade">📝 Não realizou a atividade</option>
+                            <option value="⭐ Participação / Elogio">⭐ Participação / Elogio</option>
+                            <option value="📌 Outra observação">📌 Outra observação</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Observação Detalhada</label>
+                        <textarea id="noteText" rows="3" placeholder="Escreva os detalhes aqui..."></textarea>
+                    </div>
+                    <button type="button" class="btn btn-full" onclick="addStudentNote()">Registrar Anotação</button>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title brand-font">Histórico de Registros</h2>
+                    <div id="notesList" class="scroll-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA 4: AGENDA -->
+        <div id="tabAgenda" class="tab-content">
+            <div class="grid-2">
+                <div class="card">
+                    <h2 class="card-title brand-font">Novo Compromisso</h2>
+                    <div class="input-group">
+                        <label>Data</label>
+                        <input type="date" id="agendaDate">
+                    </div>
+                    <div class="input-group">
+                        <label>Horário</label>
+                        <input type="time" id="agendaTime">
+                    </div>
+                    <div class="input-group">
+                        <label>O que fazer no dia?</label>
+                        <input type="text" id="agendaTask" placeholder="Ex: Reunião de pais, corrigir provas...">
+                    </div>
+                    <button type="button" class="btn btn-full" onclick="addAgendaItem()">Adicionar à Agenda</button>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title brand-font">Meus Compromissos</h2>
+                    <div id="agendaList" class="scroll-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ABA 5: FINANCEIRO -->
+          <div id="tabFinanceiro" class="tab-content">
+            <div id="financeAlert" class="status-banner status-green">
+                <span>✅ Você está no VERDE! Suas finanças estão equilibradas.</span>
+            </div>
+
+            <div class="finance-summary">
+                <div class="stat-box">
+                    <small>Entradas (Salário + Bicos)</small>
+                    <h3 id="totalIncome" class="text-success">R$ 0,00</h3>
+                </div>
+                <div class="stat-box">
+                    <small>Saídas / Gastos Totais</small>
+                    <h3 id="totalExpense" class="text-danger">R$ 0,00</h3>
+                </div>
+                <div class="stat-box">
+                    <small>Saldo Atual</small>
+                    <h3 id="totalBalance" class="text-purple">R$ 0,00</h3>
+                </div>
+            </div>
+
+            <div class="grid-2">
+                <div class="card">
+                    <h2 class="card-title brand-font">Lançar Movimentação</h2>
+                    <div class="input-group">
+                        <label>Tipo</label>
+                        <select id="finType">
+                            <option value="income">➕ Rendimento (Salário / Bico / Extra)</option>
+                            <option value="expense">➖ Gasto / Despesa</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>Descrição</label>
+                        <input type="text" id="finDesc" placeholder="Ex: Salário escola, mercado...">
+                    </div>
+                    <div class="input-group">
+                        <label>Valor (R$)</label>
+                        <input type="number" id="finAmount" step="0.01" placeholder="0,00">
+                    </div>
+                    <button type="button" class="btn btn-full" onclick="addTransaction()">Adicionar Lançamento</button>
+                </div>
+
+                <div class="card">
+                    <h2 class="card-title brand-font">Balanço Visual & Extrato</h2>
+                    <div class="chart-wrapper">
+                        <canvas id="financeChart" width="210" height="210"></canvas>
+                    </div>
+                    <div id="transactionList" class="scroll-list-sm"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+        <script src="script.js"></script>
+</body>
+</html>
